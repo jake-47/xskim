@@ -1,0 +1,30 @@
+# Bytecode & virtual environments
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Atomic-write & editor swap files
+*.tmp
+.DS_Store
+*~
+*.sw[a-p]
+.*.sw[a-p]
+.#*
+\#*#
+
+# Private session state, cURL captures, & legacy flat files if dropped in repo
+auth.toml
+*.curl
+state.db
+state.db-wal
+state.db-shm
+*.db
+*.db-wal
+*.db-shm
+sync.lock
+sync.stamp
+seen.txt
+sync.json
+query_ids.json
+*.jsonl

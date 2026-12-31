@@ -1,0 +1,49 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+name: ci
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Python ${{ matrix.python-version }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13", "3.14"]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Compile & syntax-check modules
+        run: python -B -W error -m py_compile x_api.py xskim.py tests/test_xskim.py
+
+      - name: Run offline black-box test suite
+        run: python -B -W error -m unittest discover -s tests -v
+
+      - name: Run CLI smoke checks
+        run: |
+          tmproot="$(mktemp -d)"
+          trap 'rm -rf "$tmproot"' EXIT
+          python -B -W error ./xskim.py --version
+          python -B -W error ./xskim.py --help >/dev/null
+          printf '%s\n%s\n' 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' 'cccccccccccccccccccccccccccccccc' | \
+            python -B -W error ./xskim.py --state-dir "$tmproot/state" --config "$tmproot/config.toml" auth >/dev/null
+          python -B -W error ./xskim.py --state-dir "$tmproot/state" --config "$tmproot/config.toml" status
+          python -B -W error ./xskim.py --state-dir "$tmproot/state" --config "$tmproot/config.toml" doctor
